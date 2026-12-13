@@ -18,6 +18,8 @@ import (
 	"github.com/PouyaOm/Elora-shop/internal/http/handler"
 	httpapi "github.com/PouyaOm/Elora-shop/internal/http"
 	"github.com/PouyaOm/Elora-shop/internal/repository/postgres"
+	"github.com/PouyaOm/Elora-shop/internal/usecase"
+
 )
 
 func main() {
@@ -59,9 +61,24 @@ func run(log *slog.Logger) error {
 	}
 	defer rdb.Close()
 
-	router := httpapi.NewRouter(log, map[string]handler.PingFunc{
-		"postgres": pool.Ping,
-		"redis":    func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
+	tokenManager := usecase.NewTokenManager(cfg.JWTSecret, cfg.AccessTokenTTL)
+	authService := usecase.NewAuthService(
+		postgres.NewUserRepository(pool),
+		postgres.NewRefreshTokenRepository(pool),
+		tokenManager,
+		cache.NewLoginLimiter(rdb, cfg.LoginMaxAttempts, cfg.LoginWindow),
+		log,
+		usecase.AuthConfig{RefreshTTL: cfg.RefreshTokenTTL, BcryptCost: cfg.BcryptCost},
+	)
+	
+	router := httpapi.NewRouter(httpapi.Deps{
+		Log: log,
+		Checks: map[string]handler.PingFunc{
+			"postgres": pool.Ping,
+			"redis":    func(ctx context.Context) error { return rdb.Ping(ctx).Err() },
+		},
+		Tokens: tokenManager,
+		Auth:   handler.NewAuthHandler(authService),
 	})
 
 	srv := &http.Server{
