@@ -5,6 +5,7 @@ import "github.com/gin-gonic/gin"
 type ErrorBody struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
+	Details map[string]string `json:"details,omitempty"`
 }
 
 type Envelope struct {

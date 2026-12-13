@@ -3,6 +3,9 @@ package config
 import (
 	"errors"
 	"os"
+	"fmt"
+	"time"
+	"strconv"
 )
 
 // Config holds all settings read from environment variables.
@@ -14,6 +17,15 @@ type Config struct {
 	RedisPassword  string
 	MigrationsPath string
 	RunMigrations  bool
+
+	JWTSecret       string
+	AccessTokenTTL  time.Duration
+	RefreshTokenTTL time.Duration
+	BcryptCost      int
+
+	LoginMaxAttempts int
+	LoginWindow      time.Duration
+
 }
 
 // Load reads the configuration from the environment.
@@ -26,10 +38,29 @@ func Load() (Config, error) {
 		RedisPassword:  os.Getenv("REDIS_PASSWORD"),
 		MigrationsPath: get("MIGRATIONS_PATH", "migrations"),
 		RunMigrations:  get("RUN_MIGRATIONS", "true") == "true",
+		JWTSecret:      os.Getenv("JWT_SECRET"),
+		BcryptCost:     12,
 	}
 
 	if cfg.DatabaseURL == "" {
 		return Config{}, errors.New("DATABASE_URL is required")
+	}
+	if len(cfg.JWTSecret) < 32 {
+		return Config{}, errors.New("JWT_SECRET is required and must be at least 32 characters")
+	}
+
+	var err error
+	if cfg.AccessTokenTTL, err = getDuration("ACCESS_TOKEN_TTL", 15*time.Minute); err != nil {
+		return Config{}, err
+	}
+	if cfg.RefreshTokenTTL, err = getDuration("REFRESH_TOKEN_TTL", 720*time.Hour); err != nil {
+		return Config{}, err
+	}
+	if cfg.LoginWindow, err = getDuration("LOGIN_WINDOW", 15*time.Minute); err != nil {
+		return Config{}, err
+	}
+	if cfg.LoginMaxAttempts, err = getInt("LOGIN_MAX_ATTEMPTS", 5); err != nil {
+		return Config{}, err
 	}
 	return cfg, nil
 }
@@ -40,3 +71,28 @@ func get(key, fallback string) string {
 	}
 	return fallback
 }
+
+func getDuration(key string, fallback time.Duration) (time.Duration, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	d, err := time.ParseDuration(v)
+	if err != nil || d <= 0 {
+		return 0, fmt.Errorf("%s must be a positive duration such as 15m or 720h", key)
+	}
+	return d, nil
+}
+
+func getInt(key string, fallback int) (int, error) {
+	v := os.Getenv(key)
+	if v == "" {
+		return fallback, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n <= 0 {
+		return 0, fmt.Errorf("%s must be a positive number", key)
+	}
+	return n, nil
+}
+

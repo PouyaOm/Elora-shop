@@ -2,6 +2,8 @@ package unit
 
 import (
 	"testing"
+	"strings"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -9,18 +11,39 @@ import (
 	"github.com/PouyaOm/Elora-shop/internal/config"
 )
 
+const testSecret = "0123456789abcdef0123456789abcdef"
+
+func clearOptionalEnv(t *testing.T) {
+	for _, k := range []string{"PORT", "RUN_MIGRATIONS", "ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL", "LOGIN_WINDOW", "LOGIN_MAX_ATTEMPTS"} {
+		t.Setenv(k, "")
+	}
+}
+
 func TestLoadRequiresDatabaseURL(t *testing.T) {
+	clearOptionalEnv(t)
 	t.Setenv("DATABASE_URL", "")
+	t.Setenv("JWT_SECRET", testSecret)
 
 	_, err := config.Load()
 
 	require.Error(t, err)
 }
 
-func TestLoadUsesDefaults(t *testing.T) {
+func TestLoadRequiresStrongJWTSecret(t *testing.T) {
+	clearOptionalEnv(t)
 	t.Setenv("DATABASE_URL", "postgres://u:p@localhost:5432/db")
-	t.Setenv("PORT", "")
-	t.Setenv("RUN_MIGRATIONS", "")
+	t.Setenv("JWT_SECRET", "too-short")
+
+	_, err := config.Load()
+
+	require.Error(t, err)
+	assert.True(t, strings.Contains(err.Error(), "JWT_SECRET"))
+}
+
+func TestLoadUsesDefaults(t *testing.T) {
+	clearOptionalEnv(t)
+	t.Setenv("DATABASE_URL", "postgres://u:p@localhost:5432/db")
+	t.Setenv("JWT_SECRET", testSecret)
 
 	cfg, err := config.Load()
 
@@ -28,4 +51,18 @@ func TestLoadUsesDefaults(t *testing.T) {
 	assert.Equal(t, "8080", cfg.Port)
 	assert.Equal(t, "migrations", cfg.MigrationsPath)
 	assert.True(t, cfg.RunMigrations)
+	assert.Equal(t, 15*time.Minute, cfg.AccessTokenTTL)
+	assert.Equal(t, 720*time.Hour, cfg.RefreshTokenTTL)
+	assert.Equal(t, 5, cfg.LoginMaxAttempts)
+}
+
+func TestLoadRejectsBadDuration(t *testing.T) {
+	clearOptionalEnv(t)
+	t.Setenv("DATABASE_URL", "postgres://u:p@localhost:5432/db")
+	t.Setenv("JWT_SECRET", testSecret)
+	t.Setenv("ACCESS_TOKEN_TTL", "abc")
+
+	_, err := config.Load()
+
+	require.Error(t, err)
 }
