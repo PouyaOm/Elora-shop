@@ -43,6 +43,9 @@ services:
       REDIS_ADDR: redis:6379
       MIGRATIONS_PATH: /app/migrations
       RUN_MIGRATIONS: "true"
+      JWT_SECRET: ${JWT_SECRET}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
     ports:
       - "127.0.0.1:${API_PORT:-8080}:8080"
     depends_on:
