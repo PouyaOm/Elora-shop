@@ -26,6 +26,8 @@ type Config struct {
 	LoginMaxAttempts int
 	LoginWindow      time.Duration
 
+	UploadDir      string
+	UploadMaxBytes int64
 }
 
 // Load reads the configuration from the environment.
@@ -40,6 +42,7 @@ func Load() (Config, error) {
 		RunMigrations:  get("RUN_MIGRATIONS", "true") == "true",
 		JWTSecret:      os.Getenv("JWT_SECRET"),
 		BcryptCost:     12,
+		UploadDir:      get("UPLOAD_DIR", "uploads"),
 	}
 
 	if cfg.DatabaseURL == "" {
@@ -62,6 +65,11 @@ func Load() (Config, error) {
 	if cfg.LoginMaxAttempts, err = getInt("LOGIN_MAX_ATTEMPTS", 5); err != nil {
 		return Config{}, err
 	}
+	maxBytes, err := getInt("UPLOAD_MAX_BYTES", 5<<20)
+	if err != nil {
+		return Config{}, err
+	}
+	cfg.UploadMaxBytes = int64(maxBytes)
 	return cfg, nil
 }
 
