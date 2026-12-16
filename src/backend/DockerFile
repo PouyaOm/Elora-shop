@@ -6,8 +6,8 @@ COPY . .
 RUN CGO_ENABLED=0 go build -o /out/api ./cmd/api
 
 FROM alpine:3
-RUN adduser -D -u 10001 app
 WORKDIR /app
+RUN adduser -D -u 10001 app && mkdir -p /app/uploads && chown -R app:app /app
 COPY --from=build /out/api /app/api
 COPY migrations /app/migrations
 USER app
