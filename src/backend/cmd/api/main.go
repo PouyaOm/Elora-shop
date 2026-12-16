@@ -19,7 +19,8 @@ import (
 	httpapi "github.com/PouyaOm/Elora-shop/internal/http"
 	"github.com/PouyaOm/Elora-shop/internal/repository/postgres"
 	"github.com/PouyaOm/Elora-shop/internal/usecase"
-
+	"github.com/PouyaOm/Elora-shop/internal/http/dto"
+	"github.com/PouyaOm/Elora-shop/internal/storage"
 )
 
 func main() {
@@ -37,6 +38,9 @@ func run(log *slog.Logger) error {
 	}
 	if cfg.Env == "production" {
 		gin.SetMode(gin.ReleaseMode)
+	}
+	if err := dto.RegisterValidators(); err != nil {
+		return fmt.Errorf("validators: %w", err)
 	}
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -61,6 +65,11 @@ func run(log *slog.Logger) error {
 	}
 	defer rdb.Close()
 
+	uploads, err := storage.NewLocal(cfg.UploadDir)
+	if err != nil {
+		return fmt.Errorf("storage: %w", err)
+	}
+
 	tokenManager := usecase.NewTokenManager(cfg.JWTSecret, cfg.AccessTokenTTL)
 	authService := usecase.NewAuthService(
 		postgres.NewUserRepository(pool),
@@ -69,6 +78,17 @@ func run(log *slog.Logger) error {
 		cache.NewLoginLimiter(rdb, cfg.LoginMaxAttempts, cfg.LoginWindow),
 		log,
 		usecase.AuthConfig{RefreshTTL: cfg.RefreshTokenTTL, BcryptCost: cfg.BcryptCost},
+	)
+
+	categoryRepo := postgres.NewCategoryRepository(pool)
+	categoryService := usecase.NewCategoryService(categoryRepo)
+	productService := usecase.NewProductService(
+		postgres.NewProductRepository(pool),
+		postgres.NewVariantRepository(pool),
+		postgres.NewImageRepository(pool),
+		categoryRepo,
+		uploads,
+		log,
 	)
 	
 	router := httpapi.NewRouter(httpapi.Deps{
@@ -79,6 +99,11 @@ func run(log *slog.Logger) error {
 		},
 		Tokens: tokenManager,
 		Auth:   handler.NewAuthHandler(authService),
+		Category:  handler.NewCategoryHandler(categoryService),
+		Product:   handler.NewProductHandler(productService),
+		Variant:   handler.NewVariantHandler(productService),
+		Image:     handler.NewImageHandler(productService, cfg.UploadMaxBytes),
+		UploadDir: cfg.UploadDir,
 	})
 
 	srv := &http.Server{
