@@ -14,10 +14,15 @@ import (
 )
 
 type Deps struct {
-	Log    *slog.Logger
-	Checks map[string]handler.PingFunc
-	Tokens *usecase.TokenManager
-	Auth   *handler.AuthHandler
+	Log       *slog.Logger
+	Checks    map[string]handler.PingFunc
+	Tokens 	  *usecase.TokenManager
+	Auth      *handler.AuthHandler
+	Category  *handler.CategoryHandler
+	Product   *handler.ProductHandler
+	Variant   *handler.VariantHandler
+	Image     *handler.ImageHandler
+	UploadDir string
 }
 
 // NewRouter builds the Gin engine with all routes.
@@ -25,10 +30,13 @@ func NewRouter(d Deps) *gin.Engine {
 	r := gin.New()
 
 	_ = r.SetTrustedProxies(nil)
-	r.Use(middleware.Recovery(d.Log), middleware.RequestLogger(d.Log))
+	r.Use(middleware.Recovery(d.Log), middleware.RequestLogger(d.Log), middleware.SecurityHeaders())
+
+	r.Static("/uploads", d.UploadDir)
 
 	v1 := r.Group("/api/v1")
 	v1.GET("/health", handler.Health(d.Checks))
+	v1.GET("/categories", d.Category.List)
 
 	auth := v1.Group("/auth")
 	auth.POST("/register", d.Auth.Register)
@@ -39,11 +47,26 @@ func NewRouter(d Deps) *gin.Engine {
 	authed := v1.Group("", middleware.Auth(d.Tokens))
 	authed.GET("/me", d.Auth.Me)
 
-	//temp
 	admin := v1.Group("/admin", middleware.Auth(d.Tokens), middleware.RequireRole(domain.RoleAdmin))
-	admin.GET("/ping", func(c *gin.Context) {
-		response.OK(c, http.StatusOK, gin.H{"message": "admin ok"})
-	})
+
+	admin.GET("/categories", d.Category.List)
+	admin.POST("/categories", d.Category.Create)
+	admin.GET("/categories/:id", d.Category.Get)
+	admin.PUT("/categories/:id", d.Category.Update)
+	admin.DELETE("/categories/:id", d.Category.Delete)
+
+	admin.GET("/products", d.Product.List)
+	admin.POST("/products", d.Product.Create)
+	admin.GET("/products/:id", d.Product.Get)
+	admin.PUT("/products/:id", d.Product.Update)
+	admin.DELETE("/products/:id", d.Product.Delete)
+
+	admin.POST("/products/:id/variants", d.Variant.Create)
+	admin.PUT("/products/:id/variants/:variantId", d.Variant.Update)
+	admin.DELETE("/products/:id/variants/:variantId", d.Variant.Delete)
+
+	admin.POST("/products/:id/images", d.Image.Upload)
+	admin.DELETE("/products/:id/images/:imageId", d.Image.Delete)
 
 	r.NoRoute(func(c *gin.Context) {
 		response.Fail(c, http.StatusNotFound, "NOT_FOUND", "مسیر مورد نظر پیدا نشد")
