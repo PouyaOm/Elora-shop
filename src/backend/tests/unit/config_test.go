@@ -14,7 +14,10 @@ import (
 const testSecret = "0123456789abcdef0123456789abcdef"
 
 func clearOptionalEnv(t *testing.T) {
-	for _, k := range []string{"PORT", "RUN_MIGRATIONS", "ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL", "LOGIN_WINDOW", "LOGIN_MAX_ATTEMPTS"} {
+	for _, k := range []string{
+		"PORT", "RUN_MIGRATIONS", "ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL",
+		"LOGIN_WINDOW", "LOGIN_MAX_ATTEMPTS", "UPLOAD_DIR", "UPLOAD_MAX_BYTES",
+	} {
 		t.Setenv(k, "")
 	}
 }
@@ -54,6 +57,8 @@ func TestLoadUsesDefaults(t *testing.T) {
 	assert.Equal(t, 15*time.Minute, cfg.AccessTokenTTL)
 	assert.Equal(t, 720*time.Hour, cfg.RefreshTokenTTL)
 	assert.Equal(t, 5, cfg.LoginMaxAttempts)
+	assert.Equal(t, "uploads", cfg.UploadDir)
+	assert.Equal(t, int64(5<<20), cfg.UploadMaxBytes)
 }
 
 func TestLoadRejectsBadDuration(t *testing.T) {

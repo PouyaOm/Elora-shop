@@ -13,12 +13,22 @@ import (
 
 var statusByCode = map[string]int{
 	"NOT_FOUND":           http.StatusNotFound,
-	"EMAIL_TAKEN":         http.StatusConflict,
 	"INVALID_CREDENTIALS": http.StatusUnauthorized,
 	"UNAUTHORIZED":        http.StatusUnauthorized,
 	"TOKEN_INVALID":       http.StatusUnauthorized,
 	"FORBIDDEN":           http.StatusForbidden,
 	"TOO_MANY_ATTEMPTS":   http.StatusTooManyRequests,
+
+	"EMAIL_TAKEN":     http.StatusConflict,
+	"SLUG_TAKEN":      http.StatusConflict,
+	"CATEGORY_IN_USE": http.StatusConflict,
+	"VARIANT_EXISTS":  http.StatusConflict,
+	"SKU_TAKEN":       http.StatusConflict,
+
+	"INVALID_PARENT":   http.StatusBadRequest,
+	"INVALID_CATEGORY": http.StatusBadRequest,
+	"INVALID_FILE":     http.StatusBadRequest,
+	"FILE_TOO_LARGE":   http.StatusRequestEntityTooLarge,
 }
 
 func Error(c *gin.Context, err error) {
@@ -72,6 +82,14 @@ func validationMessage(tag string) string {
 		return "مقدار وارد شده کوتاه‌تر از حد مجاز است"
 	case "max":
 		return "مقدار وارد شده بلندتر از حد مجاز است"
+	case "gt", "gte", "lt", "lte":
+		return "عدد وارد شده خارج از بازه‌ی مجاز است"
+	case "oneof":
+		return "مقدار انتخاب‌شده مجاز نیست"
+	case "uuid":
+		return "شناسه معتبر نیست"
+	case "slug":
+		return "فقط حروف کوچک انگلیسی، عدد و خط تیره مجاز است"
 	default:
 		return "مقدار وارد شده معتبر نیست"
 	}
