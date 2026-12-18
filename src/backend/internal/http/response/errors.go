@@ -25,6 +25,16 @@ var statusByCode = map[string]int{
 	"VARIANT_EXISTS":  http.StatusConflict,
 	"SKU_TAKEN":       http.StatusConflict,
 
+	"COUPON_CODE_TAKEN":     http.StatusConflict,
+	"OUT_OF_STOCK":          http.StatusConflict,
+	"ALREADY_REVIEWED":      http.StatusConflict,
+	"INVALID_STATUS_CHANGE": http.StatusConflict,
+
+	"COUPON_INVALID":      http.StatusBadRequest,
+	"COUPON_EXPIRED":      http.StatusBadRequest,
+	"COUPON_MIN_PURCHASE": http.StatusBadRequest,
+	"COUPON_EXHAUSTED":    http.StatusBadRequest,
+
 	"INVALID_PARENT":   http.StatusBadRequest,
 	"INVALID_CATEGORY": http.StatusBadRequest,
 	"INVALID_FILE":     http.StatusBadRequest,

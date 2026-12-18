@@ -26,4 +26,13 @@ var (
 	ErrSKUTaken        = &Error{Code: "SKU_TAKEN", Message: "این کد کالا (SKU) قبلاً استفاده شده است"}
 	ErrInvalidFile     = &Error{Code: "INVALID_FILE", Message: "فایل ارسال‌شده تصویر معتبر نیست (فقط JPG، PNG و WebP)"}
 	ErrFileTooLarge    = &Error{Code: "FILE_TOO_LARGE", Message: "حجم فایل بیشتر از حد مجاز است"}
+
+	ErrCouponCodeTaken  = &Error{Code: "COUPON_CODE_TAKEN", Message: "این کد تخفیف قبلاً ثبت شده است"}
+	ErrCouponInvalid	= &Error{Code: "COUPON_INVALID", Message: "کد تخفیف معتبر نیست"}
+	ErrCouponExpired	= &Error{Code: "COUPON_EXPIRED", Message: "مهلت استفاده از این کد تخفیف تمام شده است"}
+	ErrCouponMinPurchase = &Error{Code: "COUPON_MIN_PURCHASE", Message: "مبلغ سفارش کمتر از حداقل خرید این کد تخفیف است"}
+	ErrCouponExhausted  = &Error{Code: "COUPON_EXHAUSTED", Message: "سقف استفاده از این کد تخفیف پر شده است"}
+	ErrOutOfStock	   = &Error{Code: "OUT_OF_STOCK", Message: "موجودی این کالا کافی نیست"}
+	ErrAlreadyReviewed  = &Error{Code: "ALREADY_REVIEWED", Message: "شما قبلاً برای این محصول نظر ثبت کرده‌اید"}
+	ErrInvalidStatusChange = &Error{Code: "INVALID_STATUS_CHANGE", Message: "تغییر وضعیت سفارش به این حالت مجاز نیست"}
 )

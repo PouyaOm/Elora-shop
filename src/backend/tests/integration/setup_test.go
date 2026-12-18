@@ -1,4 +1,3 @@
-
 package integration
 
 import (
@@ -26,7 +25,7 @@ func testPool(t *testing.T) *pgxpool.Pool {
 	t.Cleanup(pool.Close)
 
 	_, err = pool.Exec(ctx,
-		"TRUNCATE product_images, product_variants, products, categories, refresh_tokens, users CASCADE")
+		"TRUNCATE product_images, product_variants, products, categories, refresh_tokens, users, coupons CASCADE")
 	require.NoError(t, err)
 	return pool
 }
