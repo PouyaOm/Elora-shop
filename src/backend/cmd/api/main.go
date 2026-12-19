@@ -90,6 +90,12 @@ func run(log *slog.Logger) error {
 		uploads,
 		log,
 	)
+
+	storeService := usecase.NewStoreService(
+		postgres.NewStoreRepository(pool),
+		postgres.NewProductRepository(pool),
+		postgres.NewReviewRepository(pool),
+	)
 	
 	router := httpapi.NewRouter(httpapi.Deps{
 		Log: log,
@@ -104,6 +110,9 @@ func run(log *slog.Logger) error {
 		Variant:   handler.NewVariantHandler(productService),
 		Image:     handler.NewImageHandler(productService, cfg.UploadMaxBytes),
 		UploadDir: cfg.UploadDir,
+
+		Store:       handler.NewStoreHandler(storeService),
+		CORSOrigins: cfg.CORSAllowedOrigins,
 	})
 
 	srv := &http.Server{
