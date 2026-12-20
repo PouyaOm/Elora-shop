@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"time"
 	"strconv"
+	"strings"
 )
 
 // Config holds all settings read from environment variables.
@@ -28,6 +29,8 @@ type Config struct {
 
 	UploadDir      string
 	UploadMaxBytes int64
+
+	CORSAllowedOrigins []string
 }
 
 // Load reads the configuration from the environment.
@@ -43,6 +46,8 @@ func Load() (Config, error) {
 		JWTSecret:      os.Getenv("JWT_SECRET"),
 		BcryptCost:     12,
 		UploadDir:      get("UPLOAD_DIR", "uploads"),
+		CORSAllowedOrigins: splitList(get("CORS_ALLOWED_ORIGINS",
+			"http://localhost:3000,http://localhost:4200,http://localhost:5173")),
 	}
 
 	if cfg.DatabaseURL == "" {
@@ -71,6 +76,16 @@ func Load() (Config, error) {
 	}
 	cfg.UploadMaxBytes = int64(maxBytes)
 	return cfg, nil
+}
+
+func splitList(s string) []string {
+	out := []string{}
+	for _, part := range strings.Split(s, ",") {
+		if part = strings.TrimSpace(part); part != "" {
+			out = append(out, part)
+		}
+	}
+	return out
 }
 
 func get(key, fallback string) string {

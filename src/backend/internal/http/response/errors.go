@@ -30,6 +30,7 @@ var statusByCode = map[string]int{
 	"ALREADY_REVIEWED":      http.StatusConflict,
 	"INVALID_STATUS_CHANGE": http.StatusConflict,
 
+	"INVALID_PRICE_RANGE": http.StatusBadRequest,
 	"COUPON_INVALID":      http.StatusBadRequest,
 	"COUPON_EXPIRED":      http.StatusBadRequest,
 	"COUPON_MIN_PURCHASE": http.StatusBadRequest,

@@ -23,6 +23,9 @@ type Deps struct {
 	Variant   *handler.VariantHandler
 	Image     *handler.ImageHandler
 	UploadDir string
+
+	Store       *handler.StoreHandler
+	CORSOrigins []string
 }
 
 // NewRouter builds the Gin engine with all routes.
@@ -30,13 +33,18 @@ func NewRouter(d Deps) *gin.Engine {
 	r := gin.New()
 
 	_ = r.SetTrustedProxies(nil)
-	r.Use(middleware.Recovery(d.Log), middleware.RequestLogger(d.Log), middleware.SecurityHeaders())
+	r.Use(middleware.Recovery(d.Log), middleware.RequestLogger(d.Log), middleware.SecurityHeaders(), middleware.CORS(d.CORSOrigins))
 
 	r.Static("/uploads", d.UploadDir)
 
 	v1 := r.Group("/api/v1")
 	v1.GET("/health", handler.Health(d.Checks))
 	v1.GET("/categories", d.Category.List)
+
+	v1.GET("/products", d.Store.List)
+	v1.GET("/products/:id", d.Store.Detail)
+	v1.GET("/products/:id/reviews", d.Store.Reviews)
+	v1.GET("/catalog/filters", d.Store.Facets)
 
 	auth := v1.Group("/auth")
 	auth.POST("/register", d.Auth.Register)

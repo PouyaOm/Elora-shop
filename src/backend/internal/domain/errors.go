@@ -34,5 +34,6 @@ var (
 	ErrCouponExhausted  = &Error{Code: "COUPON_EXHAUSTED", Message: "سقف استفاده از این کد تخفیف پر شده است"}
 	ErrOutOfStock	   = &Error{Code: "OUT_OF_STOCK", Message: "موجودی این کالا کافی نیست"}
 	ErrAlreadyReviewed  = &Error{Code: "ALREADY_REVIEWED", Message: "شما قبلاً برای این محصول نظر ثبت کرده‌اید"}
+	ErrInvalidPriceRange = &Error{Code: "INVALID_PRICE_RANGE", Message: "بازه‌ی قیمت معتبر نیست"}
 	ErrInvalidStatusChange = &Error{Code: "INVALID_STATUS_CHANGE", Message: "تغییر وضعیت سفارش به این حالت مجاز نیست"}
 )
