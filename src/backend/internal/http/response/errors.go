@@ -27,6 +27,8 @@ var statusByCode = map[string]int{
 
 	"COUPON_CODE_TAKEN":     http.StatusConflict,
 	"OUT_OF_STOCK":          http.StatusConflict,
+	"CART_FULL":             http.StatusConflict,
+	"INVALID_QUANTITY":      http.StatusBadRequest,
 	"ALREADY_REVIEWED":      http.StatusConflict,
 	"INVALID_STATUS_CHANGE": http.StatusConflict,
 
