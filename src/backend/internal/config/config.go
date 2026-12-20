@@ -31,6 +31,8 @@ type Config struct {
 	UploadMaxBytes int64
 
 	CORSAllowedOrigins []string
+
+	GuestCartTTL time.Duration
 }
 
 // Load reads the configuration from the environment.
@@ -75,6 +77,9 @@ func Load() (Config, error) {
 		return Config{}, err
 	}
 	cfg.UploadMaxBytes = int64(maxBytes)
+	if cfg.GuestCartTTL, err = getDuration("GUEST_CART_TTL", 336*time.Hour); err != nil {
+		return Config{}, err
+	}
 	return cfg, nil
 }
 
