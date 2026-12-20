@@ -14,6 +14,7 @@ type CartItem struct {
 	Quantity    int
 	// Available is false when the variant or product was deleted or hidden after it was added.
 	Available bool
+	Thumbnail string
 }
 
 // LineTotal is the price of this line.
@@ -41,4 +42,15 @@ func (c *Cart) Subtotal() int64 {
 type CartLine struct {
 	VariantID string
 	Quantity  int
+}
+
+// ItemCount is the number of pieces that can still be bought.
+func (c *Cart) ItemCount() int {
+	n := 0
+	for _, it := range c.Items {
+		if it.Available {
+			n += it.Quantity
+		}
+	}
+	return n
 }
