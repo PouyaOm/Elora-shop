@@ -33,9 +33,10 @@ func CORS(allowed []string) gin.HandlerFunc {
 				h.Set("Access-Control-Allow-Origin", origin)
 				h.Add("Vary", "Origin")
 			}
+			h.Set("Access-Control-Expose-Headers", "X-Cart-Token")
 			if isPreflight {
 				h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
-				h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+				h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Cart-Token")
 				h.Set("Access-Control-Max-Age", "600")
 			}
 		}
