@@ -38,6 +38,7 @@ func TestCORSAllowsListedOrigin(t *testing.T) {
 	assert.Equal(t, http.StatusOK, rec.Code)
 	assert.Equal(t, "http://localhost:4200", rec.Header().Get("Access-Control-Allow-Origin"))
 	assert.Equal(t, "Origin", rec.Header().Get("Vary"))
+	assert.Equal(t, "X-Cart-Token", rec.Header().Get("Access-Control-Expose-Headers"))
 }
 
 func TestCORSIgnoresOtherOrigins(t *testing.T) {
@@ -63,6 +64,7 @@ func TestCORSPreflightIsAnsweredWithAllowedMethodsAndHeaders(t *testing.T) {
 	assert.Equal(t, http.StatusNoContent, rec.Code)
 	assert.Contains(t, rec.Header().Get("Access-Control-Allow-Methods"), "POST")
 	assert.Contains(t, rec.Header().Get("Access-Control-Allow-Headers"), "Authorization")
+	assert.Contains(t, rec.Header().Get("Access-Control-Allow-Headers"), "X-Cart-Token")
 	assert.Equal(t, "http://localhost:4200", rec.Header().Get("Access-Control-Allow-Origin"))
 }
 

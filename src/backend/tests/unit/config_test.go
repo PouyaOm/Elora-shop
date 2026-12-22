@@ -16,7 +16,7 @@ const testSecret = "0123456789abcdef0123456789abcdef"
 func clearOptionalEnv(t *testing.T) {
 	for _, k := range []string{
 		"PORT", "RUN_MIGRATIONS", "ACCESS_TOKEN_TTL", "REFRESH_TOKEN_TTL",
-		"LOGIN_WINDOW", "LOGIN_MAX_ATTEMPTS", "UPLOAD_DIR", "UPLOAD_MAX_BYTES", "CORS_ALLOWED_ORIGINS",
+		"LOGIN_WINDOW", "LOGIN_MAX_ATTEMPTS", "UPLOAD_DIR", "UPLOAD_MAX_BYTES", "CORS_ALLOWED_ORIGINS", "GUEST_CART_TTL",
 	} {
 		t.Setenv(k, "")
 	}
@@ -60,6 +60,7 @@ func TestLoadUsesDefaults(t *testing.T) {
 	assert.Equal(t, "uploads", cfg.UploadDir)
 	assert.Equal(t, int64(5<<20), cfg.UploadMaxBytes)
 	assert.Contains(t, cfg.CORSAllowedOrigins, "http://localhost:3000")
+	assert.Equal(t, 336*time.Hour, cfg.GuestCartTTL)
 }
 
 func TestCORSOriginsAreSplitAndTrimmed(t *testing.T) {

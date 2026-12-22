@@ -48,3 +48,26 @@ func UserID(c *gin.Context) string {
 	s, _ := id.(string)
 	return s
 }
+
+func OptionalAuth(tokens *usecase.TokenManager) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		header := c.GetHeader("Authorization")
+		if header == "" {
+			c.Next()
+			return
+		}
+		scheme, token, ok := strings.Cut(header, " ")
+		if !ok || !strings.EqualFold(scheme, "Bearer") || token == "" {
+			response.Error(c, domain.ErrUnauthorized)
+			return
+		}
+		claims, err := tokens.ParseAccessToken(token)
+		if err != nil {
+			response.Error(c, domain.ErrUnauthorized)
+			return
+		}
+		c.Set(ctxUserID, claims.Subject)
+		c.Set(ctxRole, claims.Role)
+		c.Next()
+	}
+}

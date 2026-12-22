@@ -10,12 +10,16 @@ import (
 )
 
 const (
+	queryCartThumbnail = "COALESCE((SELECT i.file_path FROM product_images i WHERE i.product_id = p.id " +
+		"ORDER BY i.sort_order, i.created_at LIMIT 1), '')"
+
 	queryCartGetOrCreate = "INSERT INTO carts (user_id) VALUES ($1::uuid) " +
 		"ON CONFLICT (user_id) DO UPDATE SET updated_at = now() RETURNING id::text"
 
 	queryCartItems = "SELECT ci.id::text, ci.variant_id::text, v.product_id::text, p.name, v.size, v.color, v.sku, " +
 		"COALESCE(v.price, p.base_price), v.stock, ci.quantity, " +
 		"(v.deleted_at IS NULL AND p.deleted_at IS NULL AND p.status = 'active') " +
+		queryCartThumbnail + " " +
 		"FROM cart_items ci " +
 		"JOIN product_variants v ON v.id = ci.variant_id " +
 		"JOIN products p ON p.id = v.product_id " +
@@ -43,6 +47,15 @@ const (
 		"WHERE x.qty > 0 GROUP BY v.id " +
 		"ON CONFLICT (cart_id, variant_id) DO UPDATE " +
 		"SET quantity = LEAST(cart_items.quantity + EXCLUDED.quantity, 100), updated_at = now()"
+
+	queryCartDescribe = "SELECT v.id::text, v.product_id::text, p.name, v.size, v.color, v.sku, " +
+		"COALESCE(v.price, p.base_price), v.stock, x.qty, " +
+		"(v.deleted_at IS NULL AND p.deleted_at IS NULL AND p.status = 'active'), " +
+		queryCartThumbnail + " " +
+		"FROM unnest($1::text[], $2::int[]) AS x(variant_id, qty) " +
+		"JOIN product_variants v ON v.id = x.variant_id::uuid " +
+		"JOIN products p ON p.id = v.product_id " +
+		"ORDER BY p.name, v.size, v.color, v.id"
 )
 
 var _ repository.CartRepository = (*CartRepository)(nil)
@@ -75,7 +88,7 @@ func (r *CartRepository) GetOrCreate(ctx context.Context, userID string) (*domai
 	for rows.Next() {
 		var it domain.CartItem
 		if err := rows.Scan(&it.ID, &it.VariantID, &it.ProductID, &it.ProductName, &it.Size, &it.Color,
-			&it.SKU, &it.UnitPrice, &it.Stock, &it.Quantity, &it.Available); err != nil {
+			&it.SKU, &it.UnitPrice, &it.Stock, &it.Quantity, &it.Available, &it.Thumbnail); err != nil {
 			return nil, err
 		}
 		cart.Items = append(cart.Items, it)
@@ -133,4 +146,34 @@ func (r *CartRepository) Merge(ctx context.Context, cartID string, lines []domai
 	}
 	_, err := conn(ctx, r.pool).Exec(ctx, queryCartMerge, cartID, variantIDs, quantities)
 	return err
+}
+
+func (r *CartRepository) DescribeLines(ctx context.Context, lines []domain.CartLine) ([]domain.CartItem, error) {
+	out := []domain.CartItem{}
+	if len(lines) == 0 {
+		return out, nil
+	}
+	variantIDs := make([]string, 0, len(lines))
+	quantities := make([]int32, 0, len(lines))
+	for _, l := range lines {
+		variantIDs = append(variantIDs, l.VariantID)
+		quantities = append(quantities, int32(l.Quantity))
+	}
+
+	rows, err := conn(ctx, r.pool).Query(ctx, queryCartDescribe, variantIDs, quantities)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	for rows.Next() {
+		var it domain.CartItem
+		if err := rows.Scan(&it.VariantID, &it.ProductID, &it.ProductName, &it.Size, &it.Color, &it.SKU,
+			&it.UnitPrice, &it.Stock, &it.Quantity, &it.Available, &it.Thumbnail); err != nil {
+			return nil, err
+		}
+		it.ID = it.VariantID // there is no cart row for these lines
+		out = append(out, it)
+	}
+	return out, rows.Err()
 }

@@ -36,4 +36,6 @@ var (
 	ErrAlreadyReviewed  = &Error{Code: "ALREADY_REVIEWED", Message: "شما قبلاً برای این محصول نظر ثبت کرده‌اید"}
 	ErrInvalidPriceRange = &Error{Code: "INVALID_PRICE_RANGE", Message: "بازه‌ی قیمت معتبر نیست"}
 	ErrInvalidStatusChange = &Error{Code: "INVALID_STATUS_CHANGE", Message: "تغییر وضعیت سفارش به این حالت مجاز نیست"}
+	ErrInvalidQuantity = &Error{Code: "INVALID_QUANTITY", Message: "تعداد باید بین ۱ تا ۱۰۰ باشد"}
+	ErrCartFull = &Error{Code: "CART_FULL", Message: "سبد خرید پر است. ابتدا چند کالا را حذف کنید"}
 )
