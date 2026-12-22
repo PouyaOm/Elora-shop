@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"fmt"
 
 	"github.com/gin-gonic/gin"
 	"github.com/go-playground/validator/v10"
@@ -29,6 +30,7 @@ var statusByCode = map[string]int{
 	"OUT_OF_STOCK":          http.StatusConflict,
 	"CART_FULL":             http.StatusConflict,
 	"INVALID_QUANTITY":      http.StatusBadRequest,
+	"EMPTY_CART":            http.StatusBadRequest,
 	"ALREADY_REVIEWED":      http.StatusConflict,
 	"INVALID_STATUS_CHANGE": http.StatusConflict,
 
@@ -45,6 +47,26 @@ var statusByCode = map[string]int{
 }
 
 func Error(c *gin.Context, err error) {
+	var stock *domain.StockError
+	if errors.As(err, &stock) {
+		details := make(map[string]string, len(stock.Problems))
+		for _, p := range stock.Problems {
+			details[p.VariantID] = stockMessage(p)
+		}
+		c.AbortWithStatusJSON(http.StatusConflict, Envelope{
+			Success: false,
+			Error:   &ErrorBody{Code: domain.ErrOutOfStock.Code, Message: domain.ErrOutOfStock.Message, Details: details},
+		})
+		return
+	}
+	var invalid *domain.ValidationError
+	if errors.As(err, &invalid) {
+		c.AbortWithStatusJSON(http.StatusBadRequest, Envelope{
+			Success: false,
+			Error:   &ErrorBody{Code: "VALIDATION_ERROR", Message: "اطلاعات ارسال‌شده معتبر نیست", Details: invalid.Fields},
+		})
+		return
+	}
 	var de *domain.Error
 	if errors.As(err, &de) {
 		status, ok := statusByCode[de.Code]
@@ -106,4 +128,12 @@ func validationMessage(tag string) string {
 	default:
 		return "مقدار وارد شده معتبر نیست"
 	}
+}
+
+func stockMessage(p domain.StockProblem) string {
+	label := fmt.Sprintf("«%s» (%s، %s)", p.ProductName, p.Size, p.Color)
+	if p.Unavailable {
+		return label + " دیگر قابل خرید نیست"
+	}
+	return fmt.Sprintf("%s: فقط %d عدد موجود است، درخواست شما %d عدد است", label, p.InStock, p.Requested)
 }
