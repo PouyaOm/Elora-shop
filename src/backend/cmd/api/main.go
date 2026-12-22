@@ -102,6 +102,14 @@ func run(log *slog.Logger) error {
 		cache.NewGuestCartStore(rdb, cfg.GuestCartTTL, usecase.MaxCartLines),
 		log,
 	)
+
+	orderService := usecase.NewOrderService(
+		postgres.NewTxManager(pool),
+		postgres.NewCartRepository(pool),
+		postgres.NewStockRepository(pool),
+		postgres.NewOrderRepository(pool),
+		postgres.NewCouponRepository(pool),
+	)
 	
 	router := httpapi.NewRouter(httpapi.Deps{
 		Log: log,
@@ -119,6 +127,7 @@ func run(log *slog.Logger) error {
 
 		Store:       handler.NewStoreHandler(storeService),
 		Cart:        handler.NewCartHandler(cartService),
+		Order:       handler.NewOrderHandler(orderService),
 		CORSOrigins: cfg.CORSAllowedOrigins,
 	})
 

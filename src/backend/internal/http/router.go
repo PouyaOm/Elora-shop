@@ -26,6 +26,7 @@ type Deps struct {
 
 	Store       *handler.StoreHandler
 	Cart        *handler.CartHandler
+	Order       *handler.OrderHandler
 	CORSOrigins []string
 }
 
@@ -64,6 +65,10 @@ func NewRouter(d Deps) *gin.Engine {
 
 	authed := v1.Group("", middleware.Auth(d.Tokens))
 	authed.GET("/me", d.Auth.Me)
+	authed.POST("/orders", d.Order.Create)
+	authed.GET("/orders", d.Order.List)
+	authed.GET("/orders/:id", d.Order.Get)
+	authed.POST("/orders/:id/cancel", d.Order.Cancel)
 
 	admin := v1.Group("/admin", middleware.Auth(d.Tokens), middleware.RequireRole(domain.RoleAdmin))
 
@@ -85,6 +90,10 @@ func NewRouter(d Deps) *gin.Engine {
 
 	admin.POST("/products/:id/images", d.Image.Upload)
 	admin.DELETE("/products/:id/images/:imageId", d.Image.Delete)
+
+	admin.GET("/orders", d.Order.AdminList)
+	admin.GET("/orders/:id", d.Order.AdminGet)
+	admin.PATCH("/orders/:id/status", d.Order.AdminUpdateStatus)
 
 	r.NoRoute(func(c *gin.Context) {
 		response.Fail(c, http.StatusNotFound, "NOT_FOUND", "مسیر مورد نظر پیدا نشد")
