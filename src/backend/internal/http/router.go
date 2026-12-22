@@ -25,6 +25,7 @@ type Deps struct {
 	UploadDir string
 
 	Store       *handler.StoreHandler
+	Cart        *handler.CartHandler
 	CORSOrigins []string
 }
 
@@ -45,6 +46,15 @@ func NewRouter(d Deps) *gin.Engine {
 	v1.GET("/products/:id", d.Store.Detail)
 	v1.GET("/products/:id/reviews", d.Store.Reviews)
 	v1.GET("/catalog/filters", d.Store.Facets)
+
+	cart := v1.Group("/cart", middleware.OptionalAuth(d.Tokens))
+	cart.GET("", d.Cart.Get)
+	cart.DELETE("", d.Cart.Clear)
+	cart.POST("/items", d.Cart.AddItem)
+	cart.PATCH("/items/:variantId", d.Cart.SetQuantity)
+	cart.DELETE("/items/:variantId", d.Cart.RemoveItem)
+	v1.POST("/cart/merge", middleware.Auth(d.Tokens), d.Cart.Merge)
+
 
 	auth := v1.Group("/auth")
 	auth.POST("/register", d.Auth.Register)
