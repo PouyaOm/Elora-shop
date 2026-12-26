@@ -27,6 +27,7 @@ type Deps struct {
 	Store       *handler.StoreHandler
 	Cart        *handler.CartHandler
 	Order       *handler.OrderHandler
+	Coupon      *handler.CouponHandler
 	CORSOrigins []string
 }
 
@@ -56,6 +57,7 @@ func NewRouter(d Deps) *gin.Engine {
 	cart.DELETE("/items/:variantId", d.Cart.RemoveItem)
 	v1.POST("/cart/merge", middleware.Auth(d.Tokens), d.Cart.Merge)
 
+	v1.POST("/coupons/validate", middleware.OptionalAuth(d.Tokens), d.Coupon.Validate)
 
 	auth := v1.Group("/auth")
 	auth.POST("/register", d.Auth.Register)
@@ -94,6 +96,12 @@ func NewRouter(d Deps) *gin.Engine {
 	admin.GET("/orders", d.Order.AdminList)
 	admin.GET("/orders/:id", d.Order.AdminGet)
 	admin.PATCH("/orders/:id/status", d.Order.AdminUpdateStatus)
+
+	admin.GET("/coupons", d.Coupon.List)
+	admin.POST("/coupons", d.Coupon.Create)
+	admin.GET("/coupons/:id", d.Coupon.Get)
+	admin.PUT("/coupons/:id", d.Coupon.Update)
+	admin.DELETE("/coupons/:id", d.Coupon.Delete)
 
 	r.NoRoute(func(c *gin.Context) {
 		response.Fail(c, http.StatusNotFound, "NOT_FOUND", "مسیر مورد نظر پیدا نشد")

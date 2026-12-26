@@ -56,3 +56,25 @@ func (c *Coupon) Check(now time.Time, subtotal int64) error {
 	}
 	return nil
 }
+
+type CouponState string
+
+const (
+	CouponStateActive    CouponState = "active"
+	CouponStateInactive  CouponState = "inactive"
+	CouponStateExpired   CouponState = "expired"
+	CouponStateExhausted CouponState = "exhausted"
+)
+
+// State follows the same order as Check: switched off, then expired, then used up.
+func (c *Coupon) State(now time.Time) CouponState {
+	switch {
+	case !c.Active:
+		return CouponStateInactive
+	case c.ExpiresAt != nil && !now.Before(*c.ExpiresAt):
+		return CouponStateExpired
+	case c.UsageLimit != nil && c.UsedCount >= *c.UsageLimit:
+		return CouponStateExhausted
+	}
+	return CouponStateActive
+}
