@@ -103,6 +103,12 @@ func run(log *slog.Logger) error {
 		log,
 	)
 
+	couponService := usecase.NewCouponService(
+		postgres.NewCouponRepository(pool),
+		cache.NewLoginLimiter(rdb, 10, 10*time.Minute),
+		log,
+	)
+
 	orderService := usecase.NewOrderService(
 		postgres.NewTxManager(pool),
 		postgres.NewCartRepository(pool),
@@ -128,6 +134,7 @@ func run(log *slog.Logger) error {
 		Store:       handler.NewStoreHandler(storeService),
 		Cart:        handler.NewCartHandler(cartService),
 		Order:       handler.NewOrderHandler(orderService),
+		Coupon:      handler.NewCouponHandler(couponService, cartService),
 		CORSOrigins: cfg.CORSAllowedOrigins,
 	})
 
